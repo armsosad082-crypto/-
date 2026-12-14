@@ -920,27 +920,20 @@ export function App() {
                             : '—'}
                         </td>
                         <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-3">
-                            {group.count > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedCategory(group.category as AssetCategory);
-                                  setActiveTab('gallery');
-                                }}
-                                className="text-xs font-medium text-slate-900 hover:underline"
-                              >
-                                ดูรายการ →
-                              </button>
-                            )}
+                          {group.count > 0 ? (
                             <button
                               type="button"
-                              onClick={() => handleOpenCreate(group.category)}
-                              className="text-xs font-medium text-slate-600 hover:text-slate-900"
+                              onClick={() => {
+                                setSelectedCategory(group.category as AssetCategory);
+                                setActiveTab('gallery');
+                              }}
+                              className="text-xs font-medium text-slate-900 hover:underline"
                             >
-                              + เพิ่มรายการ
+                              ดูรายการ →
                             </button>
-                          </div>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
                         </td>
                       </tr>
                     ))}
