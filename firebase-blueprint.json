@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "Asset": {
+      "title": "Asset",
+      "description": "An institutional equipment or fixed-asset inventory record with barcode, technical specs, custody, and inspection state.",
+      "type": "object",
+      "properties": {
+        "assetCode": {
+          "type": "string",
+          "description": "Official institutional asset/barcode code (e.g. CU 328026000842-0).",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "description": "Equipment title in Thai or English.",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "description": "Official institutional asset category code (นศ.-รด.-ซื้อ-...).",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "brand": {
+          "type": "string",
+          "description": "Manufacturer or brand name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "type": "string",
+          "description": "Hardware model identifier.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serialNumber": {
+          "type": "string",
+          "description": "Manufacturer serial number or internal sub-code.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "fiscalYear": {
+          "type": "string",
+          "description": "Thai Buddhist Era fiscal year (4 digits, e.g. 2569).",
+          "pattern": "^[0-9]{4}$",
+          "minLength": 4,
+          "maxLength": 4
+        },
+        "location": {
+          "type": "string",
+          "description": "Room, building, or storage custody location.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "custodian": {
+          "type": "string",
+          "description": "Responsible staff member or unit.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "description": "Operational state of the equipment.",
+          "enum": [
+            "พร้อมใช้งาน",
+            "กำลังถูกยืม",
+            "อยู่ระหว่างซ่อมบำรุง",
+            "ชำรุด / รอจำหน่าย"
+          ]
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Local uploaded image path or verified HTTPS image URL.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "specs": {
+          "type": "string",
+          "description": "Technical specifications and accessories summary.",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "notes": {
+          "type": "string",
+          "description": "Inspection notes, warranty stickers, or remarks.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "lastCheckedAt": {
+          "type": "string",
+          "description": "Last physical inspection date string (YYYY-MM-DD).",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "assetCode",
+        "name",
+        "category",
+        "brand",
+        "model",
+        "serialNumber",
+        "fiscalYear",
+        "location",
+        "custodian",
+        "status",
+        "imageUrl",
+        "specs",
+        "notes",
+        "lastCheckedAt",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InspectionLog": {
+      "title": "InspectionLog",
+      "description": "An audit or maintenance log entry attached to a parent Asset document.",
+      "type": "object",
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "description": "Parent asset document ID.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "description": "Type of inspection or status event.",
+          "enum": [
+            "ตรวจนับประจำปี",
+            "อัปเดตสถานะ",
+            "ซ่อมบำรุง",
+            "ลงทะเบียนครุภัณฑ์"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "description": "Detailed observation or maintenance note.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "inspectorName": {
+          "type": "string",
+          "description": "Name or email of the inspector.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "inspectorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the inspector.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the inspection log."
+        }
+      },
+      "required": [
+        "assetId",
+        "action",
+        "note",
+        "inspectorName",
+        "inspectorId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/Asset" },
+      "description": "Collection of equipment and fixed-asset inventory records owned by authenticated custodians or managed by admins."
+    },
+    "/assets/{assetId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/InspectionLog" },
+      "description": "Subcollection of physical inspection and maintenance logs for each asset."
+    }
+  }
+}

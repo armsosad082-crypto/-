@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'pattarakorn.p@chula.ac.th' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat is string
+        && cat.size() >= 2
+        && cat.size() <= 100
+        && (
+          cat.matches('^นศ\\.-รด\\.-ซื้อ-.{1,85}$') ||
+          cat in [
+            'โสตทัศนูปกรณ์',
+            'ระบบแสงและเวที',
+            'เครื่องใช้สำนักงานและสวัสดิการ',
+            'ครุภัณฑ์งานฝีมือและปฏิบัติการ',
+            'อุปกรณ์คอมพิวเตอร์และเครือข่าย',
+            'อื่นๆ'
+          ]
+        );
+    }
+
+    function isValidStatus(status) {
+      return status in [
+        'พร้อมใช้งาน',
+        'กำลังถูกยืม',
+        'อยู่ระหว่างซ่อมบำรุง',
+        'ชำรุด / รอจำหน่าย'
+      ];
+    }
+
+    function isValidAsset(data) {
+      return data.keys().hasAll([
+        'assetCode', 'name', 'category', 'brand', 'model', 'serialNumber',
+        'fiscalYear', 'location', 'custodian', 'status', 'imageUrl',
+        'specs', 'notes', 'lastCheckedAt', 'ownerId', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'assetCode', 'name', 'category', 'brand', 'model', 'serialNumber',
+        'fiscalYear', 'location', 'custodian', 'status', 'imageUrl',
+        'specs', 'notes', 'lastCheckedAt', 'ownerId', 'createdAt', 'updatedAt'
+      ])
+      && data.assetCode is string && data.assetCode.size() >= 2 && data.assetCode.size() <= 64
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
+      && data.category is string && isValidCategory(data.category)
+      && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 80
+      && data.model is string && data.model.size() >= 1 && data.model.size() <= 80
+      && data.serialNumber is string && data.serialNumber.size() >= 1 && data.serialNumber.size() <= 100
+      && data.fiscalYear is string && data.fiscalYear.size() == 4 && data.fiscalYear.matches('^[0-9]{4}$')
+      && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+      && data.custodian is string && data.custodian.size() >= 1 && data.custodian.size() <= 100
+      && data.status is string && isValidStatus(data.status)
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+      && data.specs is string && data.specs.size() <= 800
+      && data.notes is string && data.notes.size() <= 500
+      && data.lastCheckedAt is string && data.lastCheckedAt.size() >= 4 && data.lastCheckedAt.size() <= 40
+      && data.ownerId is string && isValidId(data.ownerId)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLogAction(action) {
+      return action in [
+        'ตรวจนับประจำปี',
+        'อัปเดตสถานะ',
+        'ซ่อมบำรุง',
+        'ลงทะเบียนครุภัณฑ์'
+      ];
+    }
+
+    function isValidInspectionLog(data, assetId) {
+      return data.keys().hasAll([
+        'assetId', 'action', 'note', 'inspectorName', 'inspectorId', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'assetId', 'action', 'note', 'inspectorName', 'inspectorId', 'createdAt'
+      ])
+      && data.assetId is string && data.assetId == assetId && isValidId(data.assetId)
+      && data.action is string && isValidLogAction(data.action)
+      && data.note is string && data.note.size() >= 1 && data.note.size() <= 400
+      && data.inspectorName is string && data.inspectorName.size() >= 1 && data.inspectorName.size() <= 100
+      && data.inspectorId is string && isValidId(data.inspectorId)
+      && data.createdAt is timestamp;
+    }
+
+    // Admins collection (read-only by self to prevent privilege escalation)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Assets Collection
+    match /assets/{assetId} {
+      allow get: if isVerifiedUser()
+        && isValidId(assetId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser()
+        && isValidId(assetId)
+        && isValidAsset(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(assetId)
+        && isValidAsset(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'ชำรุด / รอจำหน่าย'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'assetCode', 'name', 'category', 'brand', 'model', 'serialNumber',
+                'fiscalYear', 'location', 'custodian', 'status', 'imageUrl',
+                'specs', 'notes', 'lastCheckedAt', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'lastCheckedAt', 'notes', 'updatedAt'
+              ])
+            )
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(assetId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Inspection Logs Subcollection (Master Gate checks parent asset)
+      match /logs/{logId} {
+        allow get: if isVerifiedUser()
+          && isValidId(assetId)
+          && isValidId(logId)
+          && exists(/databases/$(database)/documents/assets/$(assetId))
+          && (
+            get(/databases/$(database)/documents/assets/$(assetId)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          );
+
+        allow list: if isVerifiedUser()
+          && isValidId(assetId)
+          && exists(/databases/$(database)/documents/assets/$(assetId))
+          && (
+            get(/databases/$(database)/documents/assets/$(assetId)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(assetId)
+          && isValidId(logId)
+          && isValidInspectionLog(incoming(), assetId)
+          && incoming().inspectorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/assets/$(assetId))
+          && (
+            get(/databases/$(database)/documents/assets/$(assetId)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          );
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(assetId)
+          && isValidId(logId)
+          && exists(/databases/$(database)/documents/assets/$(assetId))
+          && (
+            get(/databases/$(database)/documents/assets/$(assetId)).data.ownerId == request.auth.uid ||
+            isAdmin()
+          );
+      }
+    }
+  }
+}
