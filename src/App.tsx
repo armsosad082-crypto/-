@@ -258,26 +258,26 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-6 xl:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('gallery')}
-            className="flex items-center gap-3 text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left min-w-0"
+            className="flex items-center gap-3.5 text-sm sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left min-w-0"
           >
             <img
               src="./assets/aistudio/1797231819817_d05eaffa.jpg"
               alt="โลโก้คณะนิเทศศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย"
               referrerPolicy="no-referrer"
-              className="h-8 sm:h-9 w-auto object-contain shrink-0"
+              className="h-11 sm:h-14 w-auto object-contain shrink-0"
             />
-            <span className="hidden sm:block h-5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
-            <span className="truncate max-w-[180px] sm:max-w-none">
+            <span className="hidden sm:block h-7 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+            <span className="truncate max-w-[160px] sm:max-w-none">
               ระบบฐานข้อมูลครุภัณฑ์ คณะนิเทศศาสตร์
             </span>
           </button>
 
           <nav
-            className="hidden lg:flex items-center gap-6 text-sm font-medium"
+            className="hidden xl:flex items-center gap-5 text-sm font-medium"
             aria-label="เมนูหลัก"
           >
             {navItems.map((item) => {
@@ -287,7 +287,7 @@ export function App() {
                   key={item.key}
                   type="button"
                   onClick={() => setActiveTab(item.key)}
-                  className={`py-5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  className={`py-7 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                     active
                       ? 'border-slate-900 text-slate-900'
                       : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -312,7 +312,7 @@ export function App() {
         </div>
 
         {/* Mobile / Tablet Tab Strip */}
-        <div className="lg:hidden border-t border-slate-100 px-4 flex items-center gap-4 overflow-x-auto">
+        <div className="xl:hidden border-t border-slate-100 px-4 flex items-center gap-4 overflow-x-auto">
           {navItems.map((item) => {
             const active = activeTab === item.key;
             return (
